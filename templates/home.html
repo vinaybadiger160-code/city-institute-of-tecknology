@@ -1,0 +1,26 @@
+{% extends "index.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="hero p-4 p-md-5 mb-4 rise">
+  <h1 class="fw-bold">Hello, {{ session.user }} 👋</h1>
+  <p class="lead mb-0"><span data-count="{{ total }}">{{ total }}</span> students are currently on record.</p>
+</div>
+<div class="row g-4">
+  {% set tiles = [('dashboard','📊','Dashboard','Charts and enrolment statistics'),
+                  ('view_students','🔍','Students','Search, filter and browse records')] %}
+  {% if session.role == 'admin' %}
+    {% set tiles = tiles + [('add_student','➕','Add Student','Register a new student')] %}
+  {% endif %}
+  {% for endpoint, icon, heading, text in tiles %}
+  <div class="col-md-4 rise" style="animation-delay: {{ loop.index * 0.15 }}s">
+    <a class="card lift h-100 text-decoration-none" href="{{ url_for(endpoint) }}">
+      <div class="card-body p-4 text-center">
+        <div class="display-4">{{ icon }}</div>
+        <h2 class="h5 text-dark">{{ heading }}</h2>
+        <p class="text-secondary mb-0">{{ text }}</p>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

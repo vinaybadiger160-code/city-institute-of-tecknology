@@ -1,0 +1,64 @@
+{% extends "index.html" %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 rise">
+  <h1 class="h3 mb-0">Student Records</h1>
+  {% if session.role == 'admin' %}<a class="btn btn-primary" href="{{ url_for('add_student') }}">+ Add student</a>{% endif %}
+</div>
+
+<form method="get" class="card card-body mb-3 rise">
+  <div class="row g-2">
+    <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or USN"></div>
+    <div class="col-md-3"><select class="form-select" name="department">
+      <option value="">All departments</option>
+      {% for d in departments %}<option value="{{ d }}" {{ 'selected' if d == department }}>{{ d }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><select class="form-select" name="semester">
+      <option value="">All semesters</option>
+      {% for s in semesters %}<option value="{{ s }}" {{ 'selected' if s == semester }}>Semester {{ s }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill">Search</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('view_students') }}">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card rise"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead><tr><th>#</th><th>USN</th><th>Name</th><th>Department</th><th>Semester</th><th>Email</th><th>Phone</th>
+      {% if session.role == 'admin' %}<th>Actions</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for s in students %}
+      <tr class="rise" style="animation-delay: {{ loop.index0 * 0.05 }}s">
+        <td>{{ offset + loop.index }}</td><td class="fw-semibold">{{ s.usn }}</td><td>{{ s.name }}</td>
+        <td><span class="badge text-bg-primary">{{ s.department }}</span></td>
+        <td>{{ s.semester }}</td><td>{{ s.email }}</td><td>{{ s.phone }}</td>
+        {% if session.role == 'admin' %}
+        <td class="text-nowrap">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('update_student', student_id=s.id) }}">Edit</a>
+          <a class="btn btn-sm btn-outline-danger" href="{{ url_for('delete_student', student_id=s.id) }}">Delete</a>
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-secondary py-4">No students match your search.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+
+<div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+  <span class="text-secondary">{{ total }} record(s), page {{ page }} of {{ pages }}</span>
+  <ul class="pagination mb-0 flex-wrap">
+    <li class="page-item {{ 'disabled' if page == 1 }}">
+      <a class="page-link" href="{{ url_for('view_students', q=q, department=department, semester=semester, page=page-1) }}">Previous</a></li>
+    {% for p in range(1, pages + 1) %}
+    <li class="page-item {{ 'active' if p == page }}">
+      <a class="page-link" href="{{ url_for('view_students', q=q, department=department, semester=semester, page=p) }}">{{ p }}</a></li>
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if page == pages }}">
+      <a class="page-link" href="{{ url_for('view_students', q=q, department=department, semester=semester, page=page+1) }}">Next</a></li>
+  </ul>
+</div>
+{% endblock %}

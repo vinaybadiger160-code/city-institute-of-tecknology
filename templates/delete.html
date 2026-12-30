@@ -1,0 +1,28 @@
+{% extends "index.html" %}
+{% block title %}Confirm Delete{% endblock %}
+{% block content %}
+<div class="card mx-auto rise border border-danger" style="max-width:520px">
+  <div class="card-body p-4 text-center">
+    <div id="warning" style="height:160px"></div>
+    <h1 class="h3 text-danger">Delete this student?</h1>
+    <p class="mb-1 fw-bold">{{ student.name }} ({{ student.usn }})</p>
+    <p class="text-secondary">{{ student.department }}, Semester {{ student.semester }}<br>This cannot be undone.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger">Yes, delete</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('view_students') }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  const THREE = window.THREE;
+  window.stage(document.getElementById('warning'), 4, scene => {
+    const shape = new THREE.Mesh(new THREE.OctahedronGeometry(1.2),
+      new THREE.MeshBasicMaterial({ color: 0xdc2626, wireframe: true }));
+    scene.add(shape);
+    return t => { shape.rotation.y = t; shape.scale.setScalar(1 + Math.sin(t * 3) * 0.08); };
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "index.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3 rise">Analytics Dashboard</h1>
+<div class="row g-3 mb-3">
+  {% for label, value in [('Total students', total), ('Active departments', active_depts), ('Active semesters', active_sems)] %}
+  <div class="col-md-4 rise" style="animation-delay: {{ loop.index * 0.1 }}s">
+    <div class="card lift"><div class="card-body">
+      <div class="text-secondary">{{ label }}</div>
+      <div class="stat" data-count="{{ value }}">{{ value }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Department distribution</h2>
+    <div style="height:300px"><canvas id="deptChart"></canvas></div>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Semester-wise strength</h2>
+    <div style="height:300px"><canvas id="semChart"></canvas></div>
+  </div></div></div>
+  <div class="col-12"><div class="card"><div class="card-body">
+    <h2 class="h5">3D department view</h2>
+    <div id="bars" style="height:320px"></div>
+    <div class="d-flex justify-content-center flex-wrap gap-3" id="legend"></div>
+  </div></div></div>
+  {% for heading, labels, values in [('Department', dept_labels, dept_values), ('Semester', sem_labels, sem_values)] %}
+  <div class="col-md-6"><div class="card"><div class="card-body">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>{{ heading }}</th><th class="text-end">Students</th><th class="text-end">Share</th></tr></thead>
+      <tbody>
+        {% for label in labels %}
+        {% set n = values[loop.index0] %}
+        <tr><td>{{ label }}</td><td class="text-end">{{ n }}</td>
+            <td class="text-end">{{ '%.1f'|format(100 * n / total if total else 0) }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const deptLabels = {{ dept_labels|tojson }};
+  const deptValues = {{ dept_values|tojson }};
+  const colors = ['#2563eb','#0891b2','#16a34a','#d97706','#dc2626','#7c3aed'];
+  const base = { maintainAspectRatio: false, animation: { duration: 1400 } };
+
+  new Chart(document.getElementById('deptChart'), {
+    type: 'doughnut',
+    data: { labels: deptLabels, datasets: [{ data: deptValues, backgroundColor: colors }] },
+    options: base
+  });
+  new Chart(document.getElementById('semChart'), {
+    type: 'bar',
+    data: { labels: {{ sem_labels|tojson }},
+            datasets: [{ label: 'Students', data: {{ sem_values|tojson }},
+                         backgroundColor: '#1d5fa8', borderRadius: 8 }] },
+    options: { ...base, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  deptLabels.forEach((name, i) => {
+    const item = document.createElement('span');
+    item.textContent = `■ ${name}: ${deptValues[i]}`;
+    item.style.color = colors[i];
+    item.className = 'fw-bold';
+    document.getElementById('legend').appendChild(item);
+  });
+</script>
+<script type="module">
+  const THREE = window.THREE;
+  window.stage(document.getElementById('bars'), 10, (scene, camera) => {
+    camera.position.y = 5;
+    camera.lookAt(0, 1, 0);
+    const group = new THREE.Group();
+    const max = Math.max(...deptValues, 1);
+    const bars = deptValues.map((value, i) => {
+      const geometry = new THREE.BoxGeometry(0.8, 1, 0.8);
+      geometry.translate(0, 0.5, 0);
+      const bar = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: colors[i] }));
+      bar.position.x = (i - (deptValues.length - 1) / 2) * 1.3;
+      bar.userData.height = Math.max(4 * value / max, 0.05);
+      bar.scale.y = bar.userData.height;
+      group.add(bar);
+      return bar;
+    });
+    const light = new THREE.DirectionalLight(0xffffff, 2);
+    light.position.set(3, 8, 6);
+    scene.add(group, light, new THREE.AmbientLight(0xffffff, 1.2), new THREE.GridHelper(10, 10));
+    return t => {
+      group.rotation.y = Math.sin(t * 0.5) * 0.5;
+      bars.forEach(bar => bar.scale.y = bar.userData.height * Math.min(t / 1.5, 1));
+    };
+  });
+</script>
+{% endblock %}

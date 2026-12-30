@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Welcome{% endblock %} | City Institute of Technology</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: rgba(238,242,249,.6); min-height: 100vh; }
+    #bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    .navbar { background: linear-gradient(90deg,#08214a,#163f80); }
+    .card { border: 0; border-radius: 1rem; box-shadow: 0 8px 24px rgba(15,40,80,.09); }
+    .lift { transition: transform .25s, box-shadow .25s; }
+    .lift:hover { transform: translateY(-6px); box-shadow: 0 16px 34px rgba(15,40,80,.18); }
+    .hero { background: linear-gradient(135deg,#08214a,#1d5fa8); color: #fff; border-radius: 1.5rem; overflow: hidden; }
+    .stat { font-size: 2.5rem; font-weight: 800; color: #163f80; }
+    .btn { transition: transform .15s; }
+    .btn:hover { transform: translateY(-2px); }
+    .rise { animation: rise .6s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .rise { animation: none; } .lift, .btn { transition: none; } }
+  </style>
+</head>
+<body>
+<div id="bg"></div>
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">🎓 City Institute of Technology</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        {% if session.user %}
+          {% for endpoint, label in [('home','Home'), ('dashboard','Dashboard'), ('view_students','Students')] %}
+          <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == endpoint }}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+          {% endfor %}
+          {% if session.role == 'admin' %}
+          <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'add_student' }}" href="{{ url_for('add_student') }}">Add Student</a></li>
+          {% endif %}
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Home</a></li>
+        {% endif %}
+      </ul>
+      {% if session.user %}
+        <form method="post" action="{{ url_for('logout') }}" class="d-flex align-items-center gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <span class="text-white-50">{{ session.user }} ({{ session.role }})</span>
+          <button class="btn btn-outline-light btn-sm">Logout</button>
+        </form>
+      {% else %}
+        <a class="btn btn-light btn-sm" href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show rise">
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+
+  {% block content %}
+  <section class="hero p-4 p-md-5 mb-4 rise">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <h1 class="display-5 fw-bold">Shaping engineers for tomorrow</h1>
+        <p class="lead">One place to manage student records and track enrolment.</p>
+        <a class="btn btn-light btn-lg" href="{{ url_for('home' if session.user else 'login') }}">Get started</a>
+      </div>
+      <div class="col-lg-5"><div id="globe" style="height:340px"></div></div>
+    </div>
+  </section>
+  <div class="row g-4">
+    {% for icon, heading, text in [('💻','Departments','CSE, ISE, ECE, EEE, Mechanical and Civil.'),
+                                   ('📘','Programmes','Eight-semester engineering degrees.'),
+                                   ('🏛️','Campus','Laboratories, library, hostel and placements.')] %}
+    <div class="col-md-4 rise" style="animation-delay: {{ loop.index * 0.15 }}s">
+      <div class="card lift h-100"><div class="card-body p-4">
+        <div class="fs-1">{{ icon }}</div><h2 class="h5">{{ heading }}</h2>
+        <p class="text-secondary mb-0">{{ text }}</p>
+      </div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Creates a responsive, animated Three.js scene inside an element.
+  function stage(el, distance, build) {
+    if (!el) return;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+    catch (e) { return; }
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+    camera.position.z = distance;
+    el.appendChild(renderer.domElement);
+    const update = build(scene, camera);
+    new ResizeObserver(() => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    }).observe(el);
+    if (!still) renderer.setAnimationLoop(ms => { update(ms / 1000); renderer.render(scene, camera); });
+  }
+
+  window.THREE = THREE;
+  window.stage = stage;
+
+  // Floating particle background on every page
+  stage(document.getElementById('bg'), 20, scene => {
+    const positions = new Float32Array(600 * 3).map(() => (Math.random() - 0.5) * 45);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const points = new THREE.Points(geometry,
+      new THREE.PointsMaterial({ color: 0x2563eb, size: 0.11, transparent: true, opacity: 0.55 }));
+    scene.add(points);
+    return t => { points.rotation.y = t * 0.03; points.rotation.x = Math.sin(t * 0.1) * 0.15; };
+  });
+
+  // Rotating globe on the landing page
+  stage(document.getElementById('globe'), 6, scene => {
+    const globe = new THREE.Mesh(new THREE.IcosahedronGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ color: 0x9cc9ff, wireframe: true }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.03, 8, 100),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+    ring.rotation.x = 1.3;
+    scene.add(globe, ring);
+    return t => { globe.rotation.y = t * 0.3; ring.rotation.y = Math.sin(t * 0.6) * 0.4; };
+  });
+
+  // Animated number counters
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = Number(el.dataset.count);
+    if (still) return;
+    const start = performance.now();
+    (function tick(now) {
+      const p = Math.min(Math.max((now - start) / 900, 0), 1);
+      el.textContent = Math.round(target * p);
+      if (p < 1) requestAnimationFrame(tick);
+    })(start);
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
